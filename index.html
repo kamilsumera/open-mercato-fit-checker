@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Mercato — Fit Checker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root {
+  --bg:#0a0a0f;--s1:#12121a;--s2:#1a1a26;--s3:#22222e;--s4:#2a2a36;
+  --bd:#2a2a3a;--tx:#e8e8f0;--tm:#8888a0;--td:#55556a;
+  --ac:#6c5ce7;--al:#a29bfe;--ag:rgba(108,92,231,.3);
+  --gn:#00b894;--gnb:rgba(0,184,148,.12);--yl:#fdcb6e;--ylb:rgba(253,203,110,.12);
+  --or:#e17055;--orb:rgba(225,112,85,.12);--rd:#d63031;--rdb:rgba(214,48,49,.12);
+  --r:12px;--mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;line-height:1.6}
+.bg-g{position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(108,92,231,.12),transparent),radial-gradient(ellipse 60% 40% at 80% 60%,rgba(0,184,148,.04),transparent);pointer-events:none;z-index:0}
+.c{max-width:960px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+/* Nav */
+nav{padding:20px 0;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.3px}
+.logo-i{width:30px;height:30px;background:linear-gradient(135deg,var(--ac),var(--gn));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.nav-l{display:flex;gap:20px}
+.nav-l a{color:var(--tm);text-decoration:none;font-size:13px;font-weight:500;transition:color .2s}
+.nav-l a:hover{color:var(--tx)}
+
+/* Hero */
+.hero{text-align:center;padding:60px 0 40px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:100px;font-size:12px;font-weight:600;color:var(--al);margin-bottom:20px}
+.badge-dot{width:6px;height:6px;background:var(--gn);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+h1{font-size:clamp(28px,4.5vw,46px);font-weight:900;letter-spacing:-1.5px;line-height:1.1;margin-bottom:14px;background:linear-gradient(135deg,var(--tx) 0%,var(--al) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{font-size:16px;color:var(--tm);max-width:560px;margin:0 auto}
+
+/* Steps indicator */
+.steps{display:flex;justify-content:center;gap:4px;margin-bottom:32px}
+.step-dot{width:32px;height:4px;border-radius:2px;background:var(--s3);transition:all .4s}
+.step-dot.active{background:var(--ac);width:48px}
+.step-dot.done{background:var(--gn)}
+
+/* Panels */
+.panel{display:none;animation:fadeUp .4s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* Card base */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:28px;margin-bottom:16px}
+
+/* Input */
+textarea{width:100%;min-height:160px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);color:var(--tx);font-family:inherit;font-size:14px;line-height:1.7;padding:14px;resize:vertical;outline:none;transition:border-color .2s}
+textarea::placeholder{color:var(--tm);opacity:.5}
+textarea:focus{border-color:var(--ac)}
+.input-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:10px}
+.chars{font-size:12px;color:var(--td)}
+
+/* Buttons */
+.btn{padding:10px 28px;border:none;border-radius:9px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+.btn-p{background:linear-gradient(135deg,var(--ac),#5a4bd1);color:#fff}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 24px var(--ag)}
+.btn-p:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-s{background:var(--s2);border:1px solid var(--bd);color:var(--tx)}
+.btn-s:hover{background:var(--s3);border-color:var(--ac)}
+.btn-g{background:var(--gnb);color:var(--gn);border:1px solid rgba(0,184,148,.25)}
+.btn-g:hover{background:rgba(0,184,148,.2)}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{padding:6px 14px;background:var(--s2);border:1px solid var(--bd);border-radius:100px;font-size:12px;color:var(--tm);cursor:pointer;transition:all .2s;font-family:inherit}
+.chip:hover{background:var(--s3);color:var(--tx);border-color:var(--ac)}
+
+/* Step 2: Needs */
+.needs-stream{min-height:60px}
+.need-item{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;opacity:0;transform:translateX(-12px);transition:all .4s ease}
+.need-item.show{opacity:1;transform:translateX(0)}
+.need-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+.need-dot.high{background:var(--gn)}
+.need-dot.med{background:var(--yl)}
+.need-dot.low{background:var(--or)}
+.need-text{flex:1}
+.need-label{font-size:13px;font-weight:600;margin-bottom:2px}
+.need-desc{font-size:12px;color:var(--tm);line-height:1.5}
+.need-cat{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:100px;display:inline-block;margin-top:4px}
+
+/* Step 3: Coverage */
+.coverage-card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.coverage-head{padding:16px 20px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:background .2s}
+.coverage-head:hover{background:var(--s2)}
+.coverage-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.coverage-icon.full{background:var(--gnb)}
+.coverage-icon.partial{background:var(--ylb)}
+.coverage-icon.none{background:var(--s3)}
+.coverage-title{flex:1}
+.coverage-name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.coverage-mod{font-size:11px;color:var(--tm)}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;text-transform:uppercase;letter-spacing:.5px}
+.tag-full{background:var(--gnb);color:var(--gn)}
+.tag-partial{background:var(--ylb);color:var(--yl)}
+.tag-custom{background:var(--orb);color:var(--or)}
+.tag-none{background:var(--s3);color:var(--td)}
+.coverage-body{display:none;padding:0 20px 16px;border-top:1px solid var(--bd)}
+.coverage-body.open{display:block}
+.ep-section{margin-top:12px}
+.ep-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--tm);margin-bottom:8px}
+.ep-row{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--s2);border-radius:6px;margin-bottom:4px;font-family:var(--mono);font-size:12px}
+.method{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;min-width:40px;text-align:center}
+.method.get{background:rgba(0,184,148,.15);color:var(--gn)}
+.method.post{background:rgba(108,92,231,.15);color:var(--al)}
+.method.put{background:rgba(253,203,110,.15);color:var(--yl)}
+.method.patch{background:rgba(253,203,110,.15);color:var(--yl)}
+.method.delete{background:rgba(214,48,49,.15);color:var(--rd)}
+.ep-path{color:var(--tx);font-size:12px}
+.ep-desc{color:var(--tm);font-size:11px;font-family:'Inter',sans-serif;margin-left:auto;white-space:nowrap}
+.solution-note{font-size:13px;color:var(--tm);line-height:1.6;margin-top:8px;padding:10px 12px;background:rgba(108,92,231,.06);border:1px solid rgba(108,92,231,.15);border-radius:8px}
+.solution-note strong{color:var(--al)}
+
+/* Score */
+.score-bar{display:flex;align-items:center;gap:16px;padding:24px;margin-bottom:20px}
+.score-ring{width:100px;height:100px;position:relative;flex-shrink:0}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.score-ring .bg-r{stroke:var(--s3)}
+.score-ring .fg-r{transition:stroke-dashoffset 1.2s ease,stroke .3s}
+.score-val{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px;font-weight:800;letter-spacing:-1px}
+.score-info{flex:1}
+.score-title{font-size:18px;font-weight:700;margin-bottom:4px}
+.score-desc{font-size:13px;color:var(--tm);line-height:1.5}
+
+/* Architecture */
+.arch-card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:24px;margin-bottom:16px}
+.arch-title{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.arch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arch-block{padding:14px;background:var(--s2);border:1px solid var(--bd);border-radius:10px}
+.arch-block-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--al);margin-bottom:6px}
+.arch-block-content{font-size:12px;color:var(--tm);line-height:1.5}
+.arch-block code{font-family:var(--mono);font-size:11px;background:var(--s3);padding:1px 6px;border-radius:4px;color:var(--tx)}
+.arch-flow{margin-top:16px;padding:16px;background:var(--s2);border:1px solid var(--bd);border-radius:10px}
+.arch-flow-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gn);margin-bottom:10px}
+.flow-steps{display:flex;flex-direction:column;gap:6px}
+.flow-step{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--tm)}
+.flow-num{width:22px;height:22px;border-radius:50%;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--al);flex-shrink:0}
+
+/* CTA row */
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:20px 0 60px}
+
+/* Footer */
+footer{text-align:center;padding:24px 0;border-top:1px solid var(--bd);font-size:12px;color:var(--td)}
+footer a{color:var(--al);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+/* Responsive */
+@media(max-width:640px){
+  .hero{padding:40px 0 24px}
+  .arch-grid{grid-template-columns:1fr}
+  nav{flex-direction:column;gap:10px}
+  .score-bar{flex-direction:column;text-align:center}
+  .ep-desc{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-g"></div>
+<div class="c">
+
+<nav>
+  <div class="logo"><div class="logo-i">M</div>Open Mercato</div>
+  <div class="nav-l">
+    <a href="https://github.com/open-mercato/open-mercato" target="_blank">GitHub</a>
+    <a href="https://docs.openmercato.com" target="_blank">Docs</a>
+    <a href="https://demo.openmercato.com" target="_blank">Demo</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge"><span class="badge-dot"></span>Open Source Fit Checker</div>
+  <h1>Can Open Mercato power your project?</h1>
+  <p class="sub">Describe what you're building. We'll identify your requirements, map them to real modules and API endpoints, and propose a solution architecture.</p>
+</section>
+
+<div class="steps">
+  <div class="step-dot active" id="sd1"></div>
+  <div class="step-dot" id="sd2"></div>
+  <div class="step-dot" id="sd3"></div>
+</div>
+
+<!-- ============ STEP 1: INPUT ============ -->
+<div class="panel active" id="p1">
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Step 1 — Describe your project</div>
+    <textarea id="inp" placeholder="e.g. We need a multi-tenant B2B portal where our distributors can log in, browse a product catalog with custom pricing tiers, place bulk orders, and track delivery status. We have 15 distributors across 4 countries. Managers should be able to approve orders above a threshold. We also want automated notifications and an AI assistant for the sales team..."></textarea>
+    <div class="input-foot">
+      <span class="chars"><span id="cc">0</span> characters</span>
+      <button class="btn btn-p" id="btnGo" disabled>Identify Requirements →</button>
+    </div>
+    <div style="margin-top:16px;font-size:12px;color:var(--td)">Try an example:</div>
+    <div class="chips">
+      <button class="chip" onclick="ex(0)">B2B ordering portal</button>
+      <button class="chip" onclick="ex(1)">Custom CRM + GDPR</button>
+      <button class="chip" onclick="ex(2)">Multi-tenant SaaS</button>
+      <button class="chip" onclick="ex(3)">E-commerce + AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STEP 2: NEEDS ============ -->
+<div class="panel" id="p2">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:1px">Step 2 — Identified Requirements</div>
+      <div style="font-size:12px;color:var(--td)" id="needCount"></div>
+    </div>
+    <div class="needs-stream" id="needsBox"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:space-between">
+      <button class="btn btn-s" onclick="goStep(1)">← Edit Input</button>
+      <button class="btn btn-p" id="btnCheck" style="display:none">Check Coverage →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STEP 3: COVERAGE + SOLUTION ============ -->
+<div class="panel" id="p3">
+  <!-- Score -->
+  <div class="card" id="scoreCard">
+    <div class="score-bar">
+      <div class="score-ring">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle class="bg-r" cx="50" cy="50" r="42"/>
+          <circle class="fg-r" id="sRing" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+        </svg>
+        <div class="score-val" id="sVal">0%</div>
+      </div>
+      <div class="score-info">
+        <div class="score-title" id="sTitle">—</div>
+        <div class="score-desc" id="sDesc"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="font-size:13px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Module &amp; Endpoint Coverage</div>
+  <div id="coverageBox"></div>
+
+  <!-- Architecture -->
+  <div id="archBox"></div>
+
+  <div class="cta">
+    <button class="btn btn-s" onclick="goStep(1)">← New Analysis</button>
+    <a class="btn btn-s" href="https://github.com/open-mercato/open-mercato" target="_blank">View on GitHub</a>
+    <a class="btn btn-g" href="https://docs.openmercato.com" target="_blank">Read the Docs →</a>
+  </div>
+</div>
+
+<footer>Built to help you evaluate <a href="https://openmercato.com" target="_blank">Open Mercato</a> — the open-source CRM / ERP / Commerce framework.</footer>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// OPEN MERCATO MODULE + ENDPOINT DATABASE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const MODULES = {
+  auth: {
+    name: 'Auth',
+    icon: '🔐',
+    desc: 'User accounts, JWT sessions, password hashing (bcryptjs), role assignment, and password reset flows.',
+    endpoints: [
+      { m:'POST', p:'/api/auth/login', d:'Authenticate user, return JWT' },
+      { m:'POST', p:'/api/auth/register', d:'Create new user account' },
+      { m:'POST', p:'/api/auth/logout', d:'Invalidate session' },
+      { m:'POST', p:'/api/auth/password-reset', d:'Request password reset' },
+      { m:'GET',  p:'/api/auth/me', d:'Get current user profile' },
+      { m:'PUT',  p:'/api/auth/me', d:'Update current user profile' },
+    ]
+  },
+  directory: {
+    name: 'Directory',
+    icon: '🏢',
+    desc: 'Multi-tenant directory — tenants, organizations, parent/child org trees. Every entity scoped by tenant_id + organization_id.',
+    endpoints: [
+      { m:'GET',  p:'/api/directory/tenants', d:'List tenants' },
+      { m:'POST', p:'/api/directory/tenants', d:'Provision new tenant' },
+      { m:'GET',  p:'/api/directory/organizations', d:'List organizations in tenant' },
+      { m:'POST', p:'/api/directory/organizations', d:'Create organization' },
+      { m:'PUT',  p:'/api/directory/organizations/:id', d:'Update organization' },
+      { m:'GET',  p:'/api/directory/organizations/:id/tree', d:'Get org hierarchy' },
+    ]
+  },
+  crm: {
+    name: 'CRM',
+    icon: '👥',
+    desc: 'People, companies, deals, activities, and custom pipelines. Flexible data definitions per vertical.',
+    endpoints: [
+      { m:'GET',  p:'/api/crm/people', d:'List contacts / people' },
+      { m:'POST', p:'/api/crm/people', d:'Create person' },
+      { m:'GET',  p:'/api/crm/companies', d:'List companies' },
+      { m:'POST', p:'/api/crm/companies', d:'Create company' },
+      { m:'GET',  p:'/api/crm/deals', d:'List deals / opportunities' },
+      { m:'POST', p:'/api/crm/deals', d:'Create deal' },
+      { m:'PUT',  p:'/api/crm/deals/:id/stage', d:'Move deal to stage' },
+      { m:'GET',  p:'/api/crm/activities', d:'List activities (calls, meetings, tasks)' },
+      { m:'POST', p:'/api/crm/activities', d:'Log an activity' },
+    ]
+  },
+  catalog: {
+    name: 'Catalog',
+    icon: '📦',
+    desc: 'Products, product categories, variants, sales channels, and channel-specific offers (v0.3.4+).',
+    endpoints: [
+      { m:'GET',  p:'/api/catalog/products', d:'List products' },
+      { m:'POST', p:'/api/catalog/products', d:'Create product' },
+      { m:'GET',  p:'/api/catalog/products/:id', d:'Get product detail' },
+      { m:'PUT',  p:'/api/catalog/products/:id', d:'Update product' },
+      { m:'GET',  p:'/api/catalog/categories', d:'List categories' },
+      { m:'POST', p:'/api/catalog/categories', d:'Create category' },
+      { m:'GET',  p:'/api/catalog/variants', d:'List variants for product' },
+      { m:'POST', p:'/api/catalog/variants', d:'Create variant' },
+      { m:'GET',  p:'/api/catalog/sales-channels', d:'List sales channels' },
+      { m:'POST', p:'/api/catalog/sales-channels', d:'Create sales channel' },
+      { m:'POST', p:'/api/catalog/offers', d:'Create channel offer (price override)' },
+    ]
+  },
+  sales: {
+    name: 'Sales',
+    icon: '🛒',
+    desc: 'Quoting, ordering, fulfillment, and billing pipelines. Modular pricing and tax logic.',
+    endpoints: [
+      { m:'GET',  p:'/api/sales/orders', d:'List orders' },
+      { m:'POST', p:'/api/sales/orders', d:'Create order' },
+      { m:'GET',  p:'/api/sales/orders/:id', d:'Get order details' },
+      { m:'PUT',  p:'/api/sales/orders/:id/status', d:'Update order status' },
+      { m:'POST', p:'/api/sales/quotes', d:'Create quote / CPQ' },
+      { m:'GET',  p:'/api/sales/quotes', d:'List quotes' },
+      { m:'PUT',  p:'/api/sales/quotes/:id/accept', d:'Accept quote → order' },
+    ]
+  },
+  customers: {
+    name: 'Customers',
+    icon: '🧑‍💼',
+    desc: 'Customer accounts, profiles, and customer-organization linking for portals.',
+    endpoints: [
+      { m:'GET',  p:'/api/customers', d:'List customers' },
+      { m:'POST', p:'/api/customers', d:'Create customer account' },
+      { m:'GET',  p:'/api/customers/:id', d:'Get customer profile' },
+      { m:'PUT',  p:'/api/customers/:id', d:'Update customer' },
+    ]
+  },
+  entities: {
+    name: 'Entities (Custom Fields)',
+    icon: '📊',
+    desc: 'User-defined entities in EAV tables, custom fields, dynamic records — schema-less extension point.',
+    endpoints: [
+      { m:'GET',  p:'/api/entities/definitions', d:'List entity definitions' },
+      { m:'POST', p:'/api/entities/definitions', d:'Define new entity type' },
+      { m:'GET',  p:'/api/entities/:type/records', d:'List records of custom entity' },
+      { m:'POST', p:'/api/entities/:type/records', d:'Create record' },
+      { m:'PUT',  p:'/api/entities/:type/records/:id', d:'Update record' },
+      { m:'DELETE',p:'/api/entities/:type/records/:id', d:'Delete record' },
+    ]
+  },
+  search: {
+    name: 'Search',
+    icon: '🔍',
+    desc: 'Unified search — pluggable strategies: Meilisearch full-text, vector embeddings, and token-based.',
+    endpoints: [
+      { m:'POST', p:'/api/search', d:'Global search across entities' },
+      { m:'POST', p:'/api/search/reindex', d:'Trigger reindex for entity' },
+      { m:'GET',  p:'/api/search/config', d:'Get search strategy config' },
+    ]
+  },
+  notifications: {
+    name: 'Notifications',
+    icon: '🔔',
+    desc: 'In-app notifications with module-extensible types and action links. Event-driven via subscribers.',
+    endpoints: [
+      { m:'GET',  p:'/api/notifications', d:'List notifications for user' },
+      { m:'PUT',  p:'/api/notifications/:id/read', d:'Mark as read' },
+      { m:'PUT',  p:'/api/notifications/read-all', d:'Mark all as read' },
+      { m:'POST', p:'/api/notifications/subscribe', d:'Subscribe to event type' },
+    ]
+  },
+  businessRules: {
+    name: 'Business Rules',
+    icon: '⚡',
+    desc: 'Rules engine — define, manage, and execute business logic and automation rules. Condition-action pattern.',
+    endpoints: [
+      { m:'GET',  p:'/api/business-rules', d:'List rules' },
+      { m:'POST', p:'/api/business-rules', d:'Create rule' },
+      { m:'PUT',  p:'/api/business-rules/:id', d:'Update rule' },
+      { m:'POST', p:'/api/business-rules/:id/execute', d:'Execute rule manually' },
+      { m:'PUT',  p:'/api/business-rules/:id/toggle', d:'Enable/disable rule' },
+    ]
+  },
+  scheduling: {
+    name: 'Scheduling',
+    icon: '📅',
+    desc: 'Availability schedules, rulesets, and shared planning rules for resources and staff.',
+    endpoints: [
+      { m:'GET',  p:'/api/scheduling/availability', d:'Get availability slots' },
+      { m:'POST', p:'/api/scheduling/rules', d:'Create scheduling rule' },
+      { m:'GET',  p:'/api/scheduling/rules', d:'List scheduling rules' },
+    ]
+  },
+  workflows: {
+    name: 'Workflows',
+    icon: '🔄',
+    desc: 'Custom data lifecycles — define stages, transitions, and guards per entity type per tenant.',
+    endpoints: [
+      { m:'GET',  p:'/api/workflows', d:'List workflows' },
+      { m:'POST', p:'/api/workflows', d:'Define workflow' },
+      { m:'GET',  p:'/api/workflows/:id/stages', d:'Get stages' },
+      { m:'POST', p:'/api/workflows/:id/transition', d:'Trigger transition' },
+    ]
+  },
+  audit: {
+    name: 'Audit',
+    icon: '📋',
+    desc: 'Tracks every user action and data access. Undo scaffolding for reverting changes.',
+    endpoints: [
+      { m:'GET',  p:'/api/audit/log', d:'Query audit log' },
+      { m:'GET',  p:'/api/audit/log/:entityType/:id', d:'Audit trail for record' },
+    ]
+  },
+  apiTokens: {
+    name: 'API Tokens',
+    icon: '🔑',
+    desc: 'Manage access tokens for external API consumers — scoped per tenant and permission set.',
+    endpoints: [
+      { m:'GET',  p:'/api/tokens', d:'List API tokens' },
+      { m:'POST', p:'/api/tokens', d:'Create token' },
+      { m:'DELETE',p:'/api/tokens/:id', d:'Revoke token' },
+    ]
+  },
+  mcp: {
+    name: 'MCP (AI Assistant)',
+    icon: '🤖',
+    desc: 'Model Context Protocol server — AI can discover your schema, execute APIs, and query data conversationally.',
+    endpoints: [
+      { m:'GET',  p:'/api/mcp/tools', d:'List available MCP tools' },
+      { m:'POST', p:'/api/mcp/execute', d:'Execute MCP tool call' },
+      { m:'GET',  p:'/api/mcp/schema', d:'Discover data model' },
+    ]
+  },
+  featureFlags: {
+    name: 'Feature Flags',
+    icon: '🚩',
+    desc: 'Global feature flags with tenant-level overrides. Gate any page or API by feature.',
+    endpoints: [
+      { m:'GET',  p:'/api/features', d:'List feature flags' },
+      { m:'PUT',  p:'/api/features/:key', d:'Toggle feature flag' },
+    ]
+  },
+  perspectives: {
+    name: 'Perspectives',
+    icon: '👁️',
+    desc: 'Shared DataTable views — saved columns, filters, sorts. Per-user or team-shared.',
+    endpoints: [
+      { m:'GET',  p:'/api/perspectives', d:'List saved views' },
+      { m:'POST', p:'/api/perspectives', d:'Create view' },
+      { m:'PUT',  p:'/api/perspectives/:id', d:'Update view' },
+    ]
+  },
+  encryption: {
+    name: 'Encryption',
+    icon: '🛡️',
+    desc: 'Tenant-scoped, field-level AES-GCM encryption via Vault/KMS. PII stays encrypted at rest.',
+    endpoints: [
+      { m:'GET',  p:'/api/encryption/config', d:'View encryption map' },
+      { m:'PUT',  p:'/api/encryption/config', d:'Update encrypted fields' },
+    ]
+  },
+  files: {
+    name: 'Files & Media',
+    icon: '📎',
+    desc: 'File attachments, media uploads, and asset management linked to any entity.',
+    endpoints: [
+      { m:'POST', p:'/api/files/upload', d:'Upload file' },
+      { m:'GET',  p:'/api/files/:id', d:'Get file metadata / download' },
+      { m:'DELETE',p:'/api/files/:id', d:'Delete file' },
+    ]
+  },
+  staff: {
+    name: 'Staff',
+    icon: '👷',
+    desc: 'Internal staff management — profiles, availability, assignments.',
+    endpoints: [
+      { m:'GET',  p:'/api/staff', d:'List staff members' },
+      { m:'POST', p:'/api/staff', d:'Add staff member' },
+      { m:'PUT',  p:'/api/staff/:id', d:'Update staff record' },
+    ]
+  },
+  resources: {
+    name: 'Resources',
+    icon: '🏗️',
+    desc: 'Resource allocation and management for production and service delivery.',
+    endpoints: [
+      { m:'GET',  p:'/api/resources', d:'List resources' },
+      { m:'POST', p:'/api/resources', d:'Create resource' },
+      { m:'PUT',  p:'/api/resources/:id/assign', d:'Assign resource' },
+    ]
+  },
+  currencies: {
+    name: 'Currencies',
+    icon: '💱',
+    desc: 'Multi-currency support with conversion rates for international operations.',
+    endpoints: [
+      { m:'GET',  p:'/api/currencies', d:'List currencies' },
+      { m:'POST', p:'/api/currencies', d:'Add currency' },
+      { m:'PUT',  p:'/api/currencies/:code/rate', d:'Update exchange rate' },
+    ]
+  },
+  planner: {
+    name: 'Planner',
+    icon: '📐',
+    desc: 'Planning module for capacity, delivery, and resource planning.',
+    endpoints: [
+      { m:'GET',  p:'/api/planner/plans', d:'List plans' },
+      { m:'POST', p:'/api/planner/plans', d:'Create plan' },
+    ]
+  },
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// NEED RECOGNITION RULES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const NEED_RULES = [
+  { id:'auth', label:'User Authentication & Sessions', cat:'Security', prio:'high',
+    kw:['login','sign in','sign up','register','authentication','password','session','sso','oauth','account'],
+    modules:['auth'], desc:'Users need to log in, register, and manage sessions.' },
+  { id:'rbac', label:'Role-Based Access Control', cat:'Security', prio:'high',
+    kw:['role','permission','access control','rbac','admin','manager','restrict','authorize','privilege','approval','approve','feature flag','gate'],
+    modules:['auth','featureFlags'], desc:'Different users require different access levels and feature visibility.' },
+  { id:'multitenancy', label:'Multi-Tenancy & Organization Scoping', cat:'Architecture', prio:'high',
+    kw:['multi-tenant','multitenant','tenant','saas','organization','white label','whitelabel','workspace','isolated','separation','multiple companies','multiple clients','countries','country','region','branch'],
+    modules:['directory'], desc:'Data isolation per tenant/organization with scoped APIs.' },
+  { id:'crm_contacts', label:'Contact & Company Management', cat:'CRM', prio:'high',
+    kw:['contact','people','person','customer','client','lead','company','account','partner','distributor'],
+    modules:['crm','customers'], desc:'Track contacts, companies, and customer accounts.' },
+  { id:'crm_pipeline', label:'Sales Pipeline & Deals', cat:'CRM', prio:'high',
+    kw:['pipeline','deal','opportunity','funnel','sales stage','prospect','conversion','close','win','lost','forecast'],
+    modules:['crm','workflows'], desc:'Manage deal stages, track opportunities through a pipeline.' },
+  { id:'catalog', label:'Product Catalog & Variants', cat:'Commerce', prio:'high',
+    kw:['product','catalog','sku','variant','category','inventory','item','goods','merchandise'],
+    modules:['catalog'], desc:'Manage products, variants, categories, and SKUs.' },
+  { id:'pricing', label:'Pricing, Tiers & Sales Channels', cat:'Commerce', prio:'high',
+    kw:['price','pricing','tier','discount','sales channel','offer','cpq','quote','wholesale','retail','bulk'],
+    modules:['catalog','sales','currencies'], desc:'Channel-specific pricing, tiered discounts, and quotes.' },
+  { id:'orders', label:'Order Management & Fulfillment', cat:'Commerce', prio:'high',
+    kw:['order','checkout','cart','purchase','buy','fulfillment','shipment','delivery','tracking','billing','invoice','payment'],
+    modules:['sales'], desc:'Create, track, and fulfill orders end-to-end.' },
+  { id:'portal', label:'Self-Service Portal', cat:'Frontend', prio:'med',
+    kw:['portal','self-service','self service','customer portal','partner portal','dashboard','login page','frontend','web app'],
+    modules:['auth','customers','catalog','sales'], desc:'External-facing portal for customers or partners.' },
+  { id:'workflows', label:'Workflow Automation', cat:'Operations', prio:'med',
+    kw:['workflow','automation','automate','approval','stage','transition','lifecycle','state machine','process','status flow'],
+    modules:['workflows','businessRules'], desc:'Define stages, transitions, and automated actions per entity.' },
+  { id:'notifications', label:'Notifications & Alerts', cat:'Operations', prio:'med',
+    kw:['notification','alert','email','remind','reminder','notify','subscribe','push','message'],
+    modules:['notifications','businessRules'], desc:'In-app and event-driven notifications and alerts.' },
+  { id:'search', label:'Search & Filtering', cat:'UX', prio:'med',
+    kw:['search','filter','find','lookup','fulltext','full-text','meilisearch','query','browse'],
+    modules:['search','perspectives'], desc:'Full-text and faceted search across entities.' },
+  { id:'customdata', label:'Custom Entities & Fields', cat:'Data', prio:'med',
+    kw:['custom field','custom entity','dynamic field','flexible data','eav','schema','metadata','attribute','configurable','no-code','low-code','user-defined'],
+    modules:['entities'], desc:'Runtime-defined entities and fields without schema changes.' },
+  { id:'api_integration', label:'API / Integration Layer', cat:'Architecture', prio:'med',
+    kw:['api','rest','openapi','integration','webhook','sdk','headless','third party','external','connect','import','export'],
+    modules:['apiTokens'], desc:'Typed REST API, OpenAPI spec, and token-based external access.' },
+  { id:'encryption', label:'Data Encryption & Privacy', cat:'Security', prio:'med',
+    kw:['encrypt','encryption','pii','gdpr','privacy','hipaa','compliance','data protection','sensitive','confidential','personal data','anonymize'],
+    modules:['encryption'], desc:'Field-level encryption for PII; GDPR/compliance-ready.' },
+  { id:'ai', label:'AI Assistant / Intelligence', cat:'AI', prio:'med',
+    kw:['ai','artificial intelligence','assistant','chatbot','mcp','llm','gpt','claude','copilot','recommendation','smart','intelligent','natural language','machine learning','predict'],
+    modules:['mcp','search'], desc:'Built-in AI assistant via MCP — schema discovery, data queries, and API execution.' },
+  { id:'files', label:'File Uploads & Media', cat:'Data', prio:'low',
+    kw:['file','upload','attachment','media','image','document','pdf','photo','asset'],
+    modules:['files'], desc:'Attach files and media to any entity.' },
+  { id:'scheduling', label:'Scheduling & Planning', cat:'Operations', prio:'low',
+    kw:['schedule','calendar','booking','appointment','availability','planner','planning','capacity','resource planning'],
+    modules:['scheduling','planner','resources'], desc:'Availability rules, resource planning, and capacity management.' },
+  { id:'production', label:'Production & Manufacturing', cat:'Operations', prio:'low',
+    kw:['production','manufacturing','factory','bom','bill of materials','assembly','plant'],
+    modules:['resources','planner','workflows'], desc:'Coordinate production with modular entities and automation hooks.' },
+  { id:'staff', label:'Staff Management', cat:'Operations', prio:'low',
+    kw:['staff','employee','team member','agent','representative','hr','workforce'],
+    modules:['staff','scheduling'], desc:'Internal staff profiles, availability, and role assignments.' },
+  { id:'audit', label:'Audit Trail & Logging', cat:'Compliance', prio:'low',
+    kw:['audit','log','trail','track','history','activity log','change log','compliance','undo'],
+    modules:['audit'], desc:'Track every user action and data change; undo support scaffolding.' },
+  { id:'reporting', label:'Reporting & Analytics', cat:'BI', prio:'low',
+    kw:['report','analytics','dashboard','chart','graph','metric','kpi','statistics','insight','export csv'],
+    modules:['perspectives','search','entities'], desc:'Saved views, query engine, and data export for BI/reporting.' },
+  { id:'multicurrency', label:'Multi-Currency Support', cat:'Finance', prio:'low',
+    kw:['currency','currencies','exchange rate','multi-currency','usd','eur','gbp','international'],
+    modules:['currencies'], desc:'Multiple currencies with conversion rates for international ops.' },
+];
+
+const EXAMPLES = [
+  "We're building a B2B ordering portal for 15 distributors across 4 countries. Each distributor should log in, see their own pricing tiers, place bulk orders, and track shipments. We need role-based access so managers can approve large orders. Integration with our existing shipping provider via API is essential. Automated email notifications when order status changes.",
+  "We need a CRM that tracks our entire sales pipeline — from lead capture to deal close. Our sales team of 20 people needs custom stages, automated follow-up reminders, and the ability to create custom fields for each industry vertical we serve. GDPR compliance for EU customer data is mandatory. We also want an AI assistant that can help reps find relevant contacts and suggest next actions.",
+  "We're launching a multi-tenant SaaS platform for property management companies. Each company gets their own workspace with custom workflows, tenant (renter) management, maintenance request portals, and automated billing. We need strict data isolation between companies, role-based permissions within each account, and a full audit trail for compliance.",
+  "We want to build an e-commerce backend with a product catalog of 5000+ SKUs, variant management, multiple sales channels (web, wholesale, marketplace), and a self-service customer portal. Complex pricing rules per channel. We need AI-powered product search, file uploads for product images, and a modular architecture so we can add features incrementally."
+];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// APP STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let currentStep = 1;
+let identifiedNeeds = [];
+
+const inp = document.getElementById('inp');
+const cc = document.getElementById('cc');
+const btnGo = document.getElementById('btnGo');
+
+inp.addEventListener('input', () => {
+  cc.textContent = inp.value.length;
+  btnGo.disabled = inp.value.trim().length < 30;
+});
+btnGo.addEventListener('click', () => runStep2());
+
+function ex(i) { inp.value = EXAMPLES[i]; inp.dispatchEvent(new Event('input')); inp.focus(); }
+
+function goStep(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('p'+n).classList.add('active');
+  document.querySelectorAll('.step-dot').forEach((d,i) => {
+    d.className = 'step-dot' + (i+1 === n ? ' active' : i+1 < n ? ' done' : '');
+  });
+  currentStep = n;
+  window.scrollTo({ top: 200, behavior: 'smooth' });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STEP 2: IDENTIFY NEEDS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function runStep2() {
+  const text = inp.value.trim().toLowerCase();
+  identifiedNeeds = [];
+
+  for (const rule of NEED_RULES) {
+    let hits = 0;
+    let matched = [];
+    for (const kw of rule.kw) {
+      if (text.includes(kw)) { hits++; matched.push(kw); }
+    }
+    if (hits > 0) {
+      identifiedNeeds.push({ ...rule, hits, matched });
+    }
+  }
+
+  identifiedNeeds.sort((a,b) => {
+    const po = {high:0,med:1,low:2};
+    if (po[a.prio] !== po[b.prio]) return po[a.prio] - po[b.prio];
+    return b.hits - a.hits;
+  });
+
+  goStep(2);
+
+  const box = document.getElementById('needsBox');
+  box.innerHTML = '';
+  document.getElementById('needCount').textContent = '';
+  document.getElementById('btnCheck').style.display = 'none';
+
+  // Stream needs one by one
+  for (let i = 0; i < identifiedNeeds.length; i++) {
+    const n = identifiedNeeds[i];
+    const catColors = { Security:'var(--or)', Architecture:'var(--ac)', CRM:'var(--gn)', Commerce:'var(--yl)',
+      Frontend:'var(--al)', Operations:'var(--yl)', UX:'var(--al)', Data:'var(--gn)', AI:'var(--ac)',
+      Compliance:'var(--or)', BI:'var(--yl)', Finance:'var(--yl)' };
+    const col = catColors[n.cat] || 'var(--tm)';
+
+    const el = document.createElement('div');
+    el.className = 'need-item';
+    el.innerHTML = `
+      <div class="need-dot ${n.prio}"></div>
+      <div class="need-text">
+        <div class="need-label">${n.label}</div>
+        <div class="need-desc">${n.desc}</div>
+        <span class="need-cat" style="background:${col}22;color:${col}">${n.cat}</span>
+      </div>`;
+    box.appendChild(el);
+
+    await new Promise(r => setTimeout(r, 120));
+    el.classList.add('show');
+  }
+
+  if (identifiedNeeds.length === 0) {
+    box.innerHTML = '<div style="text-align:center;color:var(--tm);padding:20px;font-size:14px">No specific requirements detected. Try adding more detail about features, users, data models, or integrations.</div>';
+  } else {
+    document.getElementById('needCount').textContent = identifiedNeeds.length + ' requirements found';
+    await new Promise(r => setTimeout(r, 300));
+    const btn = document.getElementById('btnCheck');
+    btn.style.display = 'inline-flex';
+    btn.onclick = () => runStep3();
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STEP 3: COVERAGE + ARCHITECTURE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function runStep3() {
+  goStep(3);
+
+  // Gather all required modules
+  const moduleUsage = {};  // moduleId → [need labels]
+  const needCoverage = []; // per need: { need, modules with data, status }
+
+  for (const need of identifiedNeeds) {
+    const mods = [];
+    for (const modId of need.modules) {
+      if (MODULES[modId]) {
+        mods.push({ id: modId, ...MODULES[modId] });
+        if (!moduleUsage[modId]) moduleUsage[modId] = [];
+        moduleUsage[modId].push(need.label);
+      }
+    }
+    const status = mods.length > 0 ? (mods.length >= 2 || need.hits >= 2 ? 'full' : 'partial') : 'custom';
+    needCoverage.push({ need, mods, status });
+  }
+
+  // Score
+  const full = needCoverage.filter(c => c.status === 'full').length;
+  const partial = needCoverage.filter(c => c.status === 'partial').length;
+  const custom = needCoverage.filter(c => c.status === 'custom').length;
+  const total = needCoverage.length;
+  const score = total === 0 ? 0 : Math.round(((full * 1 + partial * 0.6 + custom * 0.1) / total) * 100);
+
+  renderScore(score);
+  renderCoverage(needCoverage);
+  renderArchitecture(needCoverage, moduleUsage);
+}
+
+function renderScore(score) {
+  let info;
+  if (score >= 80) info = { t:'Excellent Fit', d:'Open Mercato covers your requirements comprehensively. You can scaffold a project and start building with minimal custom code.', cls:'gn', col:'var(--gn)' };
+  else if (score >= 55) info = { t:'Good Fit', d:'Core requirements are well covered. Some areas may need custom modules or light extensions on top of the framework.', cls:'yl', col:'var(--yl)' };
+  else if (score >= 30) info = { t:'Partial Fit', d:'Open Mercato covers a foundation of your needs. Significant custom module development would be required for full coverage.', cls:'or', col:'var(--or)' };
+  else info = { t:'Low Fit', d:'Your requirements diverge from Open Mercato\'s current focus. Consider if the modular architecture still offers value as a starting point.', cls:'rd', col:'var(--rd)' };
+
+  document.getElementById('sTitle').textContent = info.t;
+  document.getElementById('sDesc').textContent = info.d;
+  document.getElementById('sVal').textContent = score + '%';
+
+  const ring = document.getElementById('sRing');
+  const circ = 263.9;
+  ring.style.stroke = info.col;
+  ring.style.strokeDashoffset = circ;
+  requestAnimationFrame(() => {
+    ring.style.strokeDashoffset = circ - (circ * score / 100);
+  });
+}
+
+function renderCoverage(needCoverage) {
+  const box = document.getElementById('coverageBox');
+  box.innerHTML = '';
+
+  needCoverage.forEach((item, idx) => {
+    const { need, mods, status } = item;
+    const tagCls = status === 'full' ? 'tag-full' : status === 'partial' ? 'tag-partial' : 'tag-custom';
+    const tagText = status === 'full' ? 'Covered' : status === 'partial' ? 'Partial' : 'Custom Module Needed';
+    const iconCls = status === 'full' ? 'full' : status === 'partial' ? 'partial' : 'none';
+
+    const modNames = mods.map(m => m.name).join(', ') || 'Requires custom development';
+
+    // Generate solution note
+    let solNote = '';
+    if (status === 'full') {
+      solNote = generateSolutionNote(need, mods);
+    } else if (status === 'partial') {
+      solNote = `<strong>Partial coverage</strong> via ${modNames}. You may need to extend with a custom module under <code>src/modules/${need.id}/</code> for full feature parity.`;
+    } else {
+      solNote = `<strong>Custom module required.</strong> Create <code>src/modules/${need.id}/</code> with your own entities, API handlers, and pages. Open Mercato's module auto-discovery will integrate it automatically.`;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'coverage-card';
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(8px)';
+    card.innerHTML = `
+      <div class="coverage-head" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div class="coverage-icon ${iconCls}">${mods.length > 0 ? mods[0].icon : '🔧'}</div>
+        <div class="coverage-title">
+          <div class="coverage-name">${need.label} <span class="tag ${tagCls}">${tagText}</span></div>
+          <div class="coverage-mod">${modNames}</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--tm)" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="coverage-body">
+        <div class="solution-note">${solNote}</div>
+        ${mods.map(m => `
+          <div class="ep-section">
+            <div class="ep-label">${m.icon} ${m.name} — endpoints</div>
+            ${m.endpoints.map(e => `
+              <div class="ep-row">
+                <span class="method ${e.m.toLowerCase()}">${e.m}</span>
+                <span class="ep-path">${e.p}</span>
+                <span class="ep-desc">${e.d}</span>
+              </div>`).join('')}
+          </div>`).join('')}
+      </div>`;
+    box.appendChild(card);
+
+    setTimeout(() => {
+      card.style.transition = 'all .3s ease';
+      card.style.opacity = '1';
+      card.style.transform = 'translateY(0)';
+    }, 60 * idx);
+  });
+}
+
+function generateSolutionNote(need, mods) {
+  const modNames = mods.map(m => `<strong>${m.name}</strong>`).join(' + ');
+  const notes = {
+    auth: `Use the ${modNames} module out of the box. JWT sessions, password hashing, and role assignment are ready. Extend with SSO by adding an OAuth provider in your overlay.`,
+    rbac: `Combine ${modNames} — assign roles in Auth, gate pages and APIs with <code>requireRoles</code> and <code>requireFeatures</code> metadata, and manage feature flags per tenant.`,
+    multitenancy: `${modNames} gives you full tenant isolation. Run <code>yarn mercato auth setup</code> to provision tenants. Every entity is auto-scoped by tenant_id + organization_id.`,
+    crm_contacts: `${modNames} provides people, companies, and customer accounts. Use custom entities to add industry-specific fields per vertical.`,
+    crm_pipeline: `${modNames} powers your sales pipeline. Define custom stages in Workflows, attach them to deals in CRM. Business Rules can auto-transition based on conditions.`,
+    catalog: `${modNames} (v0.3.4+) supports products, categories, variants, and sales channel offers.`,
+    pricing: `Combine ${modNames} — create sales channels with channel-specific offers, use the Currencies module for multi-currency pricing, and Sales for CPQ/quoting.`,
+    orders: `${modNames} handles the full order lifecycle — create, track status, fulfill. Extend with Business Rules for automated status transitions and notification triggers.`,
+    portal: `Build on ${modNames} — Auth handles login, Customers manages profiles, Catalog exposes products, and Sales processes orders. Add a Next.js layout under <code>src/app/(portal)/</code>.`,
+    workflows: `${modNames} lets you define stages, transitions, and guard conditions per entity type. Business Rules add event-driven automation on top.`,
+    notifications: `${modNames} provides in-app notifications. Business Rules can trigger notifications on data events (e.g., order status change → email alert).`,
+    search: `${modNames} provides Meilisearch-backed full-text search + vector search. Perspectives gives saved filter views per user.`,
+    customdata: `${modNames} stores runtime-defined entities in EAV tables. Define fields via admin UI or <code>ce.ts</code> configs. No migrations needed for custom fields.`,
+    api_integration: `${modNames} lets you issue scoped API tokens for external consumers. All module APIs are auto-documented via OpenAPI and accessible via the typed SDK.`,
+    encryption: `${modNames} uses AES-GCM with per-tenant DEKs (Vault/KMS or derived-key fallback). Configure which fields are encrypted via admin UI — reads/writes stay transparent.`,
+    ai: `${modNames} exposes your entire data model to AI assistants via MCP tools. The AI can discover schemas, execute queries, and call any API endpoint conversationally.`,
+    files: `${modNames} handles file uploads and attachments linked to any entity.`,
+    scheduling: `${modNames} provides availability rules, resource allocation, and capacity planning.`,
+    production: `Combine ${modNames} to coordinate production — Resources for materials, Planner for capacity, Workflows for status tracking.`,
+    staff: `${modNames} manages internal staff profiles and links to Scheduling for availability management.`,
+    audit: `${modNames} tracks every user action. Query the audit log per entity or globally. Undo scaffolding supports change reversal.`,
+    reporting: `Combine ${modNames} — Perspectives for saved DataTable views, Search for complex queries, Entities for custom report schemas. Export data via API for external BI tools.`,
+    multicurrency: `${modNames} provides multi-currency with exchange rates. Link to Sales and Catalog for channel-specific currency handling.`,
+  };
+  return notes[need.id] || `Covered by ${modNames}. Use the listed endpoints to integrate this capability.`;
+}
+
+function renderArchitecture(needCoverage, moduleUsage) {
+  const box = document.getElementById('archBox');
+  const usedModuleIds = Object.keys(moduleUsage);
+  if (usedModuleIds.length === 0) { box.innerHTML = ''; return; }
+
+  // Group modules by layer
+  const layers = {
+    'Core Platform': ['auth','directory','encryption','featureFlags','audit'],
+    'Data & Search': ['entities','search','perspectives','files','currencies'],
+    'Business Logic': ['crm','customers','catalog','sales','workflows','businessRules','notifications'],
+    'Operations': ['staff','resources','scheduling','planner'],
+    'Integration': ['apiTokens','mcp'],
+  };
+
+  let layerHTML = '';
+  for (const [layerName, modIds] of Object.entries(layers)) {
+    const active = modIds.filter(id => usedModuleIds.includes(id));
+    if (active.length === 0) continue;
+    layerHTML += `
+      <div class="arch-block">
+        <div class="arch-block-title">${layerName}</div>
+        <div class="arch-block-content">${active.map(id => {
+          const m = MODULES[id];
+          return `${m.icon} <strong style="color:var(--tx)">${m.name}</strong>`;
+        }).join(' &nbsp;·&nbsp; ')}</div>
+      </div>`;
+  }
+
+  // Generate implementation steps
+  const steps = [];
+  steps.push('Scaffold project: <code>npx create-mercato-app my-project</code>');
+  if (usedModuleIds.includes('directory')) steps.push('Provision tenants: <code>yarn mercato auth setup</code>');
+  steps.push(`Enable modules in <code>src/modules.ts</code>: ${usedModuleIds.slice(0,5).map(id => MODULES[id]?.name || id).join(', ')}${usedModuleIds.length > 5 ? '...' : ''}`);
+
+  const customNeeds = needCoverage.filter(c => c.status === 'custom');
+  if (customNeeds.length > 0) {
+    steps.push(`Create custom modules: ${customNeeds.map(c => `<code>src/modules/${c.need.id}/</code>`).join(', ')}`);
+  }
+
+  const partialNeeds = needCoverage.filter(c => c.status === 'partial');
+  if (partialNeeds.length > 0) {
+    steps.push(`Extend via overlay overrides for: ${partialNeeds.map(c => c.need.label).join(', ')}`);
+  }
+
+  steps.push('Run <code>docker compose up -d</code> (PostgreSQL + Redis + Meilisearch)');
+  steps.push('Start dev server: <code>yarn dev</code> — all modules auto-discovered');
+  if (usedModuleIds.includes('apiTokens')) steps.push('Generate API tokens for external integrations');
+  steps.push('Deploy with Docker — production-ready stack');
+
+  box.innerHTML = `
+    <div class="arch-card" style="margin-top:24px">
+      <div class="arch-title">🏗️ Proposed Solution Architecture</div>
+      <div class="arch-grid">${layerHTML}</div>
+      <div class="arch-flow">
+        <div class="arch-flow-title">Implementation Roadmap</div>
+        <div class="flow-steps">
+          ${steps.map((s,i) => `<div class="flow-step"><div class="flow-num">${i+1}</div><span>${s}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(108,92,231,.25);background:rgba(108,92,231,.04)">
+      <div style="font-size:14px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px">
+        <span style="font-size:18px">💡</span> Quick Start
+      </div>
+      <div style="font-size:13px;color:var(--tm);line-height:1.7">
+        <code style="font-family:var(--mono);font-size:12px;background:var(--s3);padding:2px 8px;border-radius:4px;display:inline-block;margin-bottom:4px">npx create-mercato-app my-project && cd my-project</code><br>
+        This scaffolds a standalone app that pulls Open Mercato packages from npm. Your custom modules, overrides, and pages live in your repo — core stays upgradeable.
+        The typed API client (<code style="font-family:var(--mono);font-size:11px;background:var(--s3);padding:1px 6px;border-radius:4px">@open-mercato/client</code>) is generated from the OpenAPI spec and gives you full type safety.
+      </div>
+    </div>`;
+}
+
+</script>
+</body>
+</html>
